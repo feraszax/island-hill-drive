@@ -102,3 +102,21 @@ describe("controls", () => {
     expect(readInput(new Set(["KeyD"]), { gas: false, brake: false, steer: 0.7 }).steer).toBe(1);
   });
 });
+
+describe("camera view", () => {
+  it("dragging turns the view, within limits when inside the car", async () => {
+    const { dragView, game, setInsideView, LOOK_SENSITIVITY } = await import("@/game/store");
+    setInsideView(false);
+    dragView(100, 50);
+    expect(game.view.yaw).toBeCloseTo(-100 * LOOK_SENSITIVITY);
+    expect(game.view.pitch).toBeCloseTo(50 * LOOK_SENSITIVITY);
+    dragView(0, -10000);
+    expect(game.view.pitch).toBe(-0.1);
+    setInsideView(true);
+    expect(game.view).toMatchObject({ inside: true, yaw: 0, pitch: 0 });
+    dragView(-10000, 10000);
+    expect(game.view.yaw).toBe(2.4);
+    expect(game.view.pitch).toBe(0.6);
+    setInsideView(false);
+  });
+});

@@ -40,9 +40,15 @@ export function rasterizeTriangles(
     const a = (index ? index[t]! : t) * 3;
     const b = (index ? index[t + 1]! : t + 1) * 3;
     const c = (index ? index[t + 2]! : t + 2) * 3;
-    const ax = positions[a]!, ay = positions[a + 1]!, az = positions[a + 2]!;
-    const bx = positions[b]!, by = positions[b + 1]!, bz = positions[b + 2]!;
-    const cx = positions[c]!, cy = positions[c + 1]!, cz = positions[c + 2]!;
+    const ax = positions[a]!,
+      ay = positions[a + 1]!,
+      az = positions[a + 2]!;
+    const bx = positions[b]!,
+      by = positions[b + 1]!,
+      bz = positions[b + 2]!;
+    const cx = positions[c]!,
+      cy = positions[c + 1]!,
+      cz = positions[c + 2]!;
 
     const det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
     if (Math.abs(det) < 1e-12) continue; // vertical or degenerate triangle
@@ -101,7 +107,10 @@ export function sampleHeight(field: HeightField, x: number, z: number): number |
   const fx = gx - i;
   const fz = gz - j;
   const k = j * nx + i;
-  const h00 = data[k]!, h10 = data[k + 1]!, h01 = data[k + nx]!, h11 = data[k + nx + 1]!;
+  const h00 = data[k]!,
+    h10 = data[k + 1]!,
+    h01 = data[k + nx]!,
+    h11 = data[k + nx + 1]!;
   if (h00 === -Infinity || h10 === -Infinity || h01 === -Infinity || h11 === -Infinity) return null;
   return (h00 * (1 - fx) + h10 * fx) * (1 - fz) + (h01 * (1 - fx) + h11 * fx) * fz;
 }

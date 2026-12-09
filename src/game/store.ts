@@ -18,7 +18,36 @@ export const game = {
   /** Held on-screen pedals, and the on-screen steering wheel: -1 (full left) .. 1 (full right). */
   touch: { gas: false, brake: false, steer: 0 },
   speedEl: null as HTMLElement | null,
+  /**
+   * Camera view. `yaw`/`pitch` are the player's drag offset in radians: around the car when
+   * outside, the direction of the driver's gaze when inside. `idle` counts seconds since the drag ended.
+   */
+  view: { inside: false, yaw: 0, pitch: 0, pointer: -1, idle: 0 },
 };
+
+/** Radians of camera turn per pixel dragged. */
+export const LOOK_SENSITIVITY = 0.006;
+
+/** Turns the camera by a drag of (dx, dy) pixels; the scene follows the finger. */
+export function dragView(dx: number, dy: number): void {
+  const v = game.view;
+  v.yaw -= dx * LOOK_SENSITIVITY;
+  v.pitch += dy * LOOK_SENSITIVITY;
+  if (v.inside) {
+    v.yaw = Math.min(2.4, Math.max(-2.4, v.yaw));
+    v.pitch = Math.min(0.6, Math.max(-0.6, v.pitch));
+  } else {
+    v.yaw = Math.atan2(Math.sin(v.yaw), Math.cos(v.yaw));
+    v.pitch = Math.min(1.2, Math.max(-0.1, v.pitch));
+  }
+  v.idle = 0;
+}
+
+export function setInsideView(inside: boolean): void {
+  const v = game.view;
+  v.inside = inside;
+  v.yaw = v.pitch = 0;
+}
 
 export const ground: Ground = (x, z) => (game.field ? sampleHeight(game.field, x, z) : null);
 

@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Game architecture
+
+- Driving rules live in `src/game/sim/` as plain TypeScript with no React or three.js imports; the scene only draws their state. Why: handling and collision stay unit-testable (`src/test/car-sim.test.ts`).
+- Terrain collision reads a height grid rasterized from the island model's own triangles at load (`sim/heightfield.ts`), never a separate collider. Why: drawn ground and driven ground cannot drift apart.
+- Per-frame state (car, held keys, touch buttons) lives in the plain `game` object in `src/game/store.ts`, and one `useFrame` in `scene/Player.tsx` steps input, sim, car pose, camera and HUD in that order. Why: no React re-render per frame and a fixed update order.
+- Car convention: forward is +Z at yaw 0, steer +1 is right; keyboard and touch merge in `readInput`. Why: one sign convention for every input source.
+- Models are hosted as CDN assets (`src/assets/models/*.asset.json`), meshopt-compressed with node names kept; wheel axles are found by node name in `Player.tsx`. Why: small downloads without losing the parts the game animates.
+- Dev-only `window.__game` exposes `car`, `ground(x,z)` and `sim(seconds, input)`; the page sets `data-scene-ready` after the first real frames. Why: the sandbox browser renders too slowly to check driving in real time.

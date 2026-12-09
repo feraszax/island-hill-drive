@@ -70,6 +70,11 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-hud: var(--hud);
+  --color-hud-foreground: var(--hud-foreground);
+  --color-hud-accent: var(--hud-accent);
+  --color-sky: var(--sky);
+  --font-display: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -106,6 +111,11 @@
   --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
   --sidebar-border: oklch(0.929 0.013 255.508);
   --sidebar-ring: oklch(0.704 0.04 256.788);
+  /* Game HUD: dark pine glass, cream text, sunset-orange accent */
+  --hud: oklch(0.22 0.035 190);
+  --hud-foreground: oklch(0.97 0.02 90);
+  --hud-accent: oklch(0.78 0.16 62);
+  --sky: oklch(0.9 0.035 225);
 }
 
 .dark {

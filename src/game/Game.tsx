@@ -22,7 +22,8 @@ function useKeyboard() {
     const up = (e: KeyboardEvent) => game.keys.delete(e.code);
     const clear = () => {
       game.keys.clear();
-      game.touch.gas = game.touch.brake = game.touch.left = game.touch.right = false;
+      game.touch.gas = game.touch.brake = false;
+      game.touch.steer = 0;
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);

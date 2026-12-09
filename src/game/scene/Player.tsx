@@ -10,13 +10,13 @@ const CAR_LENGTH = 4.5;
 const WHEEL_NODES = ["Cylinder000", "Cylinder001"];
 
 // Chase camera.
-const CAM_DISTANCE = 7.5;
-const CAM_HEIGHT = 2.6;
+const CAM_DISTANCE = 5.4;
+const CAM_HEIGHT = 1.9;
 const CAM_YAW_RATE = 4;
 const CAM_POS_RATE = 10;
 const CAM_LOOK_RATE = 12;
-const CAM_LOOK_AHEAD = 2.5;
-const CAM_MIN_CLEARANCE = 0.9;
+const CAM_LOOK_AHEAD = 2;
+const CAM_MIN_CLEARANCE = 0.8;
 const BASE_FOV = 60;
 const SPEED_FOV = 0.28;
 
@@ -102,7 +102,7 @@ export function Player({ onReady }: { onReady: () => void }) {
     g.position.set(s.x, s.y, s.z);
     g.rotation.set(-s.pitch, s.yaw, s.roll, "YXZ");
     if (body.current) {
-      body.current.rotation.z = -s.steer * Math.min(Math.abs(s.speed) / 30, 1) * 0.045;
+      body.current.rotation.z = -s.steer * Math.min(Math.abs(s.speed) / 30, 1) * 0.07;
     }
     for (const wheel of car.wheels) wheel.rotation.x = s.travel / car.wheelRadius;
 

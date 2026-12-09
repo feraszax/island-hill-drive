@@ -15,8 +15,8 @@ export const game = {
   car: null as CarState | null,
   /** Held keyboard codes. */
   keys: new Set<string>(),
-  /** Held on-screen buttons. */
-  touch: { gas: false, brake: false, left: false, right: false },
+  /** Held on-screen pedals, and the on-screen steering wheel: -1 (full left) .. 1 (full right). */
+  touch: { gas: false, brake: false, steer: 0 },
   speedEl: null as HTMLElement | null,
 };
 
@@ -30,11 +30,12 @@ export function resetCar(): void {
 /** Merges keyboard and touch into the one input the car model reads. */
 export function readInput(
   keys: ReadonlySet<string>,
-  touch: { gas: boolean; brake: boolean; left: boolean; right: boolean },
+  touch: { gas: boolean; brake: boolean; steer: number },
 ): CarInput {
   const gas = keys.has("KeyW") || keys.has("ArrowUp") || touch.gas;
   const brake = keys.has("KeyS") || keys.has("ArrowDown") || touch.brake;
-  const left = keys.has("KeyA") || keys.has("ArrowLeft") || touch.left;
-  const right = keys.has("KeyD") || keys.has("ArrowRight") || touch.right;
-  return { throttle: gas ? 1 : 0, brake: brake ? 1 : 0, steer: (right ? 1 : 0) - (left ? 1 : 0) };
+  const left = keys.has("KeyA") || keys.has("ArrowLeft");
+  const right = keys.has("KeyD") || keys.has("ArrowRight");
+  const steer = (right ? 1 : 0) - (left ? 1 : 0) + touch.steer;
+  return { throttle: gas ? 1 : 0, brake: brake ? 1 : 0, steer: Math.min(1, Math.max(-1, steer)) };
 }

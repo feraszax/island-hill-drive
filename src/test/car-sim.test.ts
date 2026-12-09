@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createCar, stepCar, MIN_GROUND_Y, TOP_SPEED, type Ground } from "@/game/sim/car";
+import { createCar, stepCar, GRAVITY, MIN_GROUND_Y, TOP_SPEED, type Ground } from "@/game/sim/car";
 import {
   createHeightField,
   rasterizeTriangles,
@@ -10,7 +10,7 @@ import { readInput } from "@/game/store";
 const flat: Ground = () => 0;
 const hills: Ground = (x, z) => 6 * Math.sin(x / 25) * Math.cos(z / 30) + 8;
 const GAS = { throttle: 1, brake: 0, steer: 0 };
-const NO_TOUCH = { gas: false, brake: false, left: false, right: false };
+const NO_TOUCH = { gas: false, brake: false, steer: 0 };
 const DT = 1 / 60;
 
 describe("terrain height grid", () => {
@@ -51,6 +51,23 @@ describe("car on terrain", () => {
   });
 });
 
+describe("weight", () => {
+  it("falls with strong gravity when it drives off a ledge", () => {
+    const ledge: Ground = (_x, z) => (z < 30 ? 10 : 0);
+    const car = createCar(0, 0, 0, ledge);
+    let airFrames = 0;
+    for (let i = 0; i < 60 * 8 && car.z < 60; i++) {
+      stepCar(car, GAS, DT, ledge);
+      if (!car.grounded) airFrames++;
+    }
+    expect(GRAVITY).toBeGreaterThan(30);
+    expect(airFrames).toBeGreaterThan(10);
+    // A 10 m drop takes about 0.77 s at this gravity; well under a second.
+    expect(airFrames).toBeLessThan(60);
+    expect(car.y).toBe(0);
+  });
+});
+
 describe("controls", () => {
   it("gas drives forward and approaches top speed", () => {
     const car = createCar(0, 0, 0, flat);
@@ -76,10 +93,12 @@ describe("controls", () => {
     expect(car.x).toBeLessThan(-1);
   });
 
-  it("maps keys and touch buttons to the same inputs", () => {
+  it("maps keys, pedals and the steering wheel to the same inputs", () => {
     expect(readInput(new Set(["KeyW", "KeyD"]), NO_TOUCH)).toEqual({ throttle: 1, brake: 0, steer: 1 });
     expect(readInput(new Set(["ArrowDown", "ArrowLeft"]), NO_TOUCH)).toEqual({ throttle: 0, brake: 1, steer: -1 });
-    expect(readInput(new Set(), { gas: true, brake: false, left: false, right: true })).toEqual({ throttle: 1, brake: 0, steer: 1 });
-    expect(readInput(new Set(), { gas: false, brake: true, left: true, right: false })).toEqual({ throttle: 0, brake: 1, steer: -1 });
+    expect(readInput(new Set(), { gas: true, brake: false, steer: 1 })).toEqual({ throttle: 1, brake: 0, steer: 1 });
+    expect(readInput(new Set(), { gas: false, brake: true, steer: -0.4 })).toEqual({ throttle: 0, brake: 1, steer: -0.4 });
+    // Wheel and keys together never steer harder than full lock.
+    expect(readInput(new Set(["KeyD"]), { gas: false, brake: false, steer: 0.7 }).steer).toBe(1);
   });
 });

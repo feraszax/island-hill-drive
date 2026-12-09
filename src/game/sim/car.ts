@@ -38,22 +38,22 @@ export type Ground = (x: number, z: number) => number | null;
 // Feel constants (metres, seconds).
 export const TOP_SPEED = 50;
 export const REVERSE_TOP_SPEED = 12;
-export const ENGINE_ACCEL = 15;
+export const ENGINE_ACCEL = 12;
 export const REVERSE_ACCEL = 9;
-export const BRAKE_DECEL = 30;
+export const BRAKE_DECEL = 26;
 /** Air drag under power, and the stronger engine braking when off the pedals. */
 export const DRAG = 0.04;
-export const COAST_DRAG = 0.45;
-export const GRIP = 6;
-export const TURN_RATE = 2.4;
+export const COAST_DRAG = 0.3;
+export const GRIP = 5;
+export const TURN_RATE = 2.2;
 export const TURN_FULL_SPEED = 6;
 export const TURN_FADE_SPEED = 30;
-export const STEER_RATE = 4.5;
-export const GRAVITY = 20;
-export const SLOPE_PULL = 0.55;
-export const ORIENT_RATE = 12;
+export const STEER_RATE = 3.5;
+export const GRAVITY = 34;
+export const SLOPE_PULL = 0.45;
+export const ORIENT_RATE = 9;
 /** Ground that drops away faster than this (m/s) leaves the car airborne. */
-export const STICK_SPEED = 5;
+export const STICK_SPEED = 6;
 /** Steeper ground than this rise-per-metre acts as a wall. */
 export const MAX_CLIMB = 1.4;
 /** Half wheelbase and half track, used to tilt the car to the slope. */
@@ -172,7 +172,7 @@ export function stepCar(s: CarState, input: CarInput, rawDt: number, ground: Gro
     s.grounded = false;
   } else if (freeY <= foot.h + STICK_SPEED * dt) {
     // On the ground: ride the surface and carry its vertical speed for crests.
-    s.vy = clamp((foot.h - prevY) / dt, -20, 20);
+    s.vy = clamp((foot.h - prevY) / dt, -30, 30);
     s.y = foot.h;
     s.grounded = true;
     const k = 1 - Math.exp(-ORIENT_RATE * dt);

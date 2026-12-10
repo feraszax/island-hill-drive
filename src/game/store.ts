@@ -2,6 +2,7 @@
 // outside React, so nothing re-renders 60 times a second.
 import type * as THREE from "three";
 import { createCar, type CarInput, type CarState, type Ground } from "./sim/car";
+import type { CarId } from "./cars";
 import type { CollisionEvent, WorldColliders } from "./sim/colliders";
 import { computeGpsRoute, type RoadGraph, type RoadPoint } from "./sim/gps";
 import { sampleHeight, type HeightField } from "./sim/heightfield";
@@ -16,7 +17,13 @@ export interface Spawn {
 export type SteeringMode = "wheel" | "arrows";
 export type BlinkerSide = "none" | "left" | "right";
 export type PaintFinish = "gloss" | "metallic" | "matte" | "pearl";
-export type GarageMode = "driving" | "entering" | "customizing" | "exiting";
+export type GarageMode =
+  | "driving"
+  | "showroom"
+  | "choosing"
+  | "entering"
+  | "customizing"
+  | "exiting";
 
 export interface CarCustomization {
   paintColor: string;
@@ -55,12 +62,26 @@ export const DEFAULT_CUSTOMIZATION: CarCustomization = {
 
 type GarageModeListener = (mode: GarageMode) => void;
 const garageListeners = new Set<GarageModeListener>();
+const selectedCarListeners = new Set<(id: CarId) => void>();
 
 export function subscribeGarageMode(fn: GarageModeListener): () => void {
   garageListeners.add(fn);
   return () => {
     garageListeners.delete(fn);
   };
+}
+
+export function subscribeSelectedCar(fn: (id: CarId) => void): () => void {
+  selectedCarListeners.add(fn);
+  return () => {
+    selectedCarListeners.delete(fn);
+  };
+}
+
+export function selectCar(id: CarId): void {
+  if (game.selectedCarId === id) return;
+  game.selectedCarId = id;
+  for (const fn of selectedCarListeners) fn(id);
 }
 
 export function setGarageMode(mode: GarageMode): void {
@@ -92,11 +113,13 @@ export const game = {
   } as TouchInputState,
   steeringMode: "wheel" as SteeringMode,
   blinker: "none" as BlinkerSide,
+  selectedCarId: "porsche" as CarId,
   custom: { ...DEFAULT_CUSTOMIZATION } as CarCustomization,
   /** Accumulated crash wear/scuffs (0 clean .. 1 heavily scuffed); cleared by Repair / Wash Car. */
   damage: 0,
   garage: {
     mode: "driving" as GarageMode,
+    origin: "showroom" as "showroom" | "driving",
     spec: null as GarageSpec | null,
     doorOpen: 0,
     animT: 0,
@@ -145,7 +168,11 @@ export const LOOK_SENSITIVITY = 0.006;
 
 /** Turns the camera by a drag of (dx, dy) pixels; the scene follows the finger. */
 export function dragView(dx: number, dy: number): void {
-  if (game.garage.mode === "customizing") {
+  if (
+    game.garage.mode === "showroom" ||
+    game.garage.mode === "choosing" ||
+    game.garage.mode === "customizing"
+  ) {
     game.garage.orbitYaw -= dx * LOOK_SENSITIVITY;
     game.garage.orbitPitch = Math.min(
       0.75,
@@ -212,6 +239,26 @@ export function resetCar(): void {
 }
 
 /** Merges keyboard and touch into the one input the car model reads. */
+export function returnToShowroom(): void {
+  game.keys.clear();
+  game.touch.gas = false;
+  game.touch.brake = false;
+  game.touch.steer = 0;
+  game.touch.steerLeft = false;
+  game.touch.steerRight = false;
+  game.touch.handbrake = false;
+  game.view.inside = false;
+  game.view.yaw = 0;
+  game.view.pitch = 0;
+  game.view.idle = 0;
+  setGarageMode("showroom");
+}
+
+export function startDriving(): void {
+  game.damage = 0;
+  resetCar();
+}
+
 export function readInput(keys: ReadonlySet<string>, touch: TouchInputState): CarInput {
   const gas = keys.has("KeyW") || keys.has("ArrowUp") || touch.gas;
   const brake = keys.has("KeyS") || keys.has("ArrowDown") || touch.brake;

@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type PointerEvent } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Lightformer, Sky } from "@react-three/drei";
-import { Armchair, Car, Disc, MoveHorizontal, RotateCcw } from "lucide-react";
+import { Armchair, Car, Disc, House, MoveHorizontal, RotateCcw } from "lucide-react";
 import * as THREE from "three";
 import { Highway } from "./scene/Highway";
 import { Player } from "./scene/Player";
@@ -12,6 +12,7 @@ import {
   dragView,
   game,
   ground,
+  returnToShowroom,
   setInsideView,
   subscribeGarageMode,
   toggleBlinker,
@@ -421,6 +422,14 @@ export function Game() {
 
           {/* Top-Right Action Buttons: Reset, Camera View, and Steering Mode Toggle */}
           <div className="flex flex-col items-end gap-2">
+            <button
+              type="button"
+              onClick={returnToShowroom}
+              className="pointer-events-auto flex items-center gap-2 rounded-full border border-cyan-300/35 bg-[#07111b]/85 px-4 py-2 font-display text-sm font-semibold tracking-widest text-cyan-100 uppercase shadow-lg transition hover:bg-[#102b3a] active:scale-95"
+            >
+              <House className="size-4" />
+              Menu
+            </button>
             <button
               type="button"
               onClick={() => {

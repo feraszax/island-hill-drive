@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import { game, ground, resetCar } from "../store";
+import { game, ground, resetCar, setGarageMode } from "../store";
 import { addSolidCircle, createWorldColliders } from "../sim/colliders";
 import {
   createHeightField,
@@ -704,6 +704,8 @@ export function Highway() {
     };
     game.spawn = built.spawn;
     resetCar();
+    game.garage.origin = "showroom";
+    setGarageMode("showroom");
     setGroup(built.group);
     return () => {
       game.field = null;

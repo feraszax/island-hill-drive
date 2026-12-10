@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { getCarCatalogEntry } from "../cars";
 import porscheModel from "@/assets/models/porsche-911.glb.asset.json";
 import {
   playBlinkerTick,
@@ -22,6 +23,7 @@ import {
   readInput,
   resetCar,
   setGarageMode,
+  subscribeSelectedCar,
   type CarCustomization,
 } from "../store";
 
@@ -258,7 +260,7 @@ function buildWheels(axle: THREE.Object3D, root: THREE.Group): Wheel[] {
 }
 
 /** Clones the model, separates paint/window materials for live customization, and rebuilds the four wheels. */
-function buildCar(source: THREE.Object3D): CarModel {
+function buildCar(source: THREE.Object3D, rotationY: number): CarModel {
   const model = source.clone(true);
   const materialCloneMap = new Map<THREE.Material, THREE.Material>();
   const paintMaterials: THREE.MeshStandardMaterial[] = [];
@@ -326,10 +328,12 @@ function buildCar(source: THREE.Object3D): CarModel {
 
   const root = new THREE.Group();
   root.add(model);
+  model.rotation.y = rotationY;
+  model.updateWorldMatrix(true, true);
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
   const centre = box.getCenter(new THREE.Vector3());
-  const scale = CAR_LENGTH / Math.max(size.z, 1e-6);
+  const scale = CAR_LENGTH / Math.max(size.x, size.z, 1e-6);
   model.position.set(-centre.x * scale, -box.min.y * scale, -centre.z * scale);
   model.scale.multiplyScalar(scale);
   root.updateWorldMatrix(true, true);
@@ -491,8 +495,12 @@ export function Player({
   onReady: () => void;
   sunPos: [number, number, number];
 }) {
-  const { scene } = useGLTF(porscheModel.url);
-  const car = useMemo(() => buildCar(scene), [scene]);
+  const [selectedCarId, setSelectedCarId] = useState(game.selectedCarId);
+  const selectedCar = getCarCatalogEntry(selectedCarId);
+  const { scene } = useGLTF(selectedCar.modelUrl);
+  const car = useMemo(() => buildCar(scene, selectedCar.rotationY), [scene, selectedCar.rotationY]);
+
+  useEffect(() => subscribeSelectedCar(setSelectedCarId), []);
   const group = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const carEffectsRef = useRef<THREE.Group>(null);
@@ -776,7 +784,7 @@ export function Player({
     // 1. Live Customization + Damage Material Sync (runs only when modified)
     const c = game.custom;
     const dmgBucket = Math.round(game.damage * 20);
-    const sig = `${c.paintColor}|${c.paintFinish}|${c.windowTint}|${c.rideHeight.toFixed(3)}|${c.camberDeg.toFixed(1)}|${c.wheelOffset.toFixed(3)}|${dmgBucket}`;
+    const sig = `${selectedCarId}|${c.paintColor}|${c.paintFinish}|${c.windowTint}|${c.rideHeight.toFixed(3)}|${c.camberDeg.toFixed(1)}|${c.wheelOffset.toFixed(3)}|${dmgBucket}`;
     if (sig !== r.lastCustomSig) {
       r.lastCustomSig = sig;
       applyCarCustomization(car, c, game.damage);
@@ -898,9 +906,13 @@ export function Player({
         gState.orbitDist = 4.65;
         setGarageMode("customizing");
       }
-    } else if (gState.mode === "customizing" && gSpec) {
+    } else if (
+      gSpec &&
+      (gState.mode === "showroom" || gState.mode === "choosing" || gState.mode === "customizing")
+    ) {
       game.stepGarageDoor?.(0, dt);
       updateTireScreech(0);
+      updateEngineAudio(0, 0, 1, false);
       const bayY = ground(gSpec.bayX, gSpec.bayZ) ?? gSpec.baseY + 0.1;
       s.x = gSpec.bayX;
       s.y = bayY;
@@ -908,7 +920,9 @@ export function Player({
       s.yaw = Math.atan2(gSpec.inX, gSpec.inZ);
       s.vx = s.vz = s.speed = s.steer = 0;
 
-      // Clamped interactive 360-degree camera orbit inside the workshop bay
+      if (gState.mode !== "customizing" && game.view.pointer === -1) {
+        gState.orbitYaw += dt * 0.16;
+      }
       const flatR = Math.cos(gState.orbitPitch) * gState.orbitDist;
       const cx = s.x + Math.sin(gState.orbitYaw) * flatR;
       const cz = s.z + Math.cos(gState.orbitYaw) * flatR;
@@ -916,7 +930,6 @@ export function Player({
         bayY + 4.1,
         Math.max(bayY + 0.62, s.y + 0.78 + Math.sin(gState.orbitPitch) * gState.orbitDist),
       );
-      // Keep camera safely inside the 15.4m x 13.2m shop walls
       const dxBay = cx - gSpec.bayX;
       const dzBay = cz - gSpec.bayZ;
       const bayDist = Math.hypot(dxBay, dzBay);
